@@ -36,7 +36,21 @@ def load_data():
     Returns:
         pandas.DataFrame
     """
-    pass
+    data = [
+        {"ad": "Laptop", "kategori": "elektronik", "fiyat": 25000.0, "stok": 10},
+        {"ad": "Akıllı Telefon", "kategori": "elektronik", "fiyat": 18000.0, "stok": 25},
+        {"ad": "Kulaklık", "kategori": "elektronik", "fiyat": 1500.0, "stok": 40},
+        {"ad": "Klavye", "kategori": "elektronik", "fiyat": 950.0, "stok": 30},
+        {"ad": "Tişört", "kategori": "giyim", "fiyat": 350.0, "stok": 60},
+        {"ad": "Kot Pantolon", "kategori": "giyim", "fiyat": 899.9, "stok": 35},
+        {"ad": "Kazak", "kategori": "giyim", "fiyat": 650.0, "stok": 20},
+        {"ad": "Ceket", "kategori": "giyim", "fiyat": 1750.0, "stok": 15},
+        {"ad": "Zeytinyağı", "kategori": "gıda", "fiyat": 420.0, "stok": 50},
+        {"ad": "Kahve", "kategori": "gıda", "fiyat": 280.5, "stok": 45},
+        {"ad": "Makarna", "kategori": "gıda", "fiyat": 45.0, "stok": 120},
+        {"ad": "Badem", "kategori": "gıda", "fiyat": 310.0, "stok": 30},
+    ]
+    return pd.DataFrame(data)
 
 
 # ──────────────────────────────────────────────────────
@@ -52,7 +66,7 @@ def satir_sayisi(df):
     Returns:
         int
     """
-    pass
+    return int(len(df))
 
 
 def sutun_ortalamasi(df, sutun):
@@ -65,7 +79,7 @@ def sutun_ortalamasi(df, sutun):
     Returns:
         float
     """
-    pass
+    return float(df[sutun].mean())
 
 
 def kategoriye_gore_say(df, kategori):
@@ -78,7 +92,7 @@ def kategoriye_gore_say(df, kategori):
     Returns:
         int
     """
-    pass
+    return int((df["kategori"] == kategori).sum())
 
 
 # 2. Tool tanımları (OpenAI function-calling JSON şeması)
@@ -98,7 +112,54 @@ def tool_tanimlari():
     Returns:
         list[dict] — 3 tool tanımı
     """
-    pass
+    return [
+        {
+            "type": "function",
+            "function": {
+                "name": "satir_sayisi",
+                "description": "DataFrame'deki toplam satır (kayıt) sayısını döndürür.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {},
+                    "required": [],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "sutun_ortalamasi",
+                "description": "Verilen sayısal sütunun ortalamasını döndürür.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "sutun": {
+                            "type": "string",
+                            "description": "Ortalaması alınacak sayısal sütunun adı (örn. 'fiyat', 'stok').",
+                        }
+                    },
+                    "required": ["sutun"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "kategoriye_gore_say",
+                "description": "'kategori' sütunu verilen değere eşit olan satır sayısını döndürür.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "kategori": {
+                            "type": "string",
+                            "description": "Sayılacak kategori adı (örn. 'elektronik', 'giyim', 'gıda').",
+                        }
+                    },
+                    "required": ["kategori"],
+                },
+            },
+        },
+    ]
 
 
 # 3. Dispatch — tool'u ada göre çalıştır
@@ -116,7 +177,13 @@ def arac_calistir(ad, argumanlar, df):
     Returns:
         tool'un sonucu (int veya float)
     """
-    pass
+    if ad == "satir_sayisi":
+        return satir_sayisi(df)
+    if ad == "sutun_ortalamasi":
+        return sutun_ortalamasi(df, argumanlar["sutun"])
+    if ad == "kategoriye_gore_say":
+        return kategoriye_gore_say(df, argumanlar["kategori"])
+    raise ValueError(f"Bilinmeyen tool adı: {ad}")
 
 
 # 4. Tool-call döngüsü — soruyu cevapla
@@ -134,7 +201,9 @@ def cevapla(soru, df, llm):
     Returns:
         tool sonucu (int veya float)
     """
-    pass
+    niyet = json.loads(llm(soru))
+    sonuc = arac_calistir(niyet["tool"], niyet.get("args", {}), df)
+    return sonuc
 
 
 # 5. Çoklu soru — pipeline
@@ -149,4 +218,4 @@ def pipeline(sorular, df, llm):
     Returns:
         list — her soruya karşılık gelen sonuç
     """
-    pass
+    return [cevapla(soru, df, llm) for soru in sorular]
